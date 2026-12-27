@@ -58,13 +58,20 @@ Question: {question}
 
 
 def answer_question(question: str, retrieved_chunks: list[dict]) -> str:
+    """Keep the requested fiscal period visible when Groq considers the evidence."""
     context = "\n\n".join(
-        f"[{c['company']} / {c['market']} / {c['doc_type']}]: {c['text']}"
-        for c in retrieved_chunks
+        f"[{chunk['company']} / {chunk['market']} / {chunk['doc_type']} / "
+        f"{chunk.get('fiscal_period', 'period unspecified')}]: {chunk['text']}"
+        for chunk in retrieved_chunks
     )
     prompt = CHAT_PROMPT.format(context=context, question=question)
     response = client.chat.completions.create(
         model=GROQ_GENERATION_MODEL,
         messages=[{"role": "user", "content": prompt}],
+        max_completion_tokens=1024,
+        timeout=12.0,
     )
-    return response.choices[0].message.content
+    answer = response.choices[0].message.content
+    if not answer or not answer.strip():
+        raise RuntimeError("Groq returned an empty chat answer")
+    return answer

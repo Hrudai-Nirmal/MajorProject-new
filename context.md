@@ -25,7 +25,7 @@ through the widget independently of the published disclosure snapshots.
 
 Live chat embeds the question with Gemini, retrieves passages from Supabase,
 filters candidates by fiscal quarter when the question specifies one, and sends
-the evidence to OpenRouter. If the live request fails, the frontend can retrieve
+the evidence to Groq. If the live request fails, the frontend can retrieve
 evidence from the published index through `/api/evidence`. Updates to Supabase
 require a fresh export for the snapshot-backed views to reflect them.
 
@@ -57,7 +57,7 @@ describe earlier corpus and provider snapshots.
   `GEMINI_API_KEY`, `GROQ_API_KEY`, `SUPABASE_URL`, and
   `SUPABASE_SERVICE_ROLE_KEY` for local tests because backend configuration
   validates these at import. Use the real values in `backend/.env` for live
-  operations, plus `OPENROUTER_API_KEY` for chat.
+  operations. `GROQ_API_KEY` is shared by live chat and Groq extraction.
 - From `frontend/`, install with `npm ci`, run `node --test`, and build with
   `npm run build`. The browser journey in `frontend/tests/research-browser.py`
   uses Playwright and Chrome against a running Next.js server.
