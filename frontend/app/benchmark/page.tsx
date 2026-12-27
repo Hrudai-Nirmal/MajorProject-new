@@ -3,10 +3,11 @@ import { Info, Target } from "lucide-react";
 import Link from "next/link";
 import { MvpInsightBanner } from "@/components/MvpInsightBanner";
 import type { MarketMetrics } from "@/lib/api";
-import { getMatchedMetrics } from "@/lib/benchmark-sensitivity.cjs";
-import expandedSample from "@/research-data/expanded-same-model.json";
 import metrics from "@/research-data/metrics.json";
-import { GapRangeChart, SentimentChart } from "./benchmark-charts";
+import { getBenchmarkChartData } from "./benchmark-chart-data";
+import {
+  GapRangeChart, LabelCoverageChart, MarketBarChart, PredictionChart, RetrievalRecallChart, SentimentScoreChart,
+} from "./benchmark-charts";
 
 /** Keep exact sentiment scores and reference-label counts available for audit. */
 function MarketCard({ label, metrics, accent }: {
@@ -58,8 +59,8 @@ function MarketCard({ label, metrics, accent }: {
 
 /** Render the benchmark from the published metrics and matched passage IDs. */
 export default function BenchmarkPage() {
-  const matchedMetrics = getMatchedMetrics(expandedSample.rows, expandedSample.matched_chunk_ids);
-  const matchedGap = matchedMetrics.US.macroF1 - matchedMetrics.India.macroF1;
+  const benchmark = getBenchmarkChartData();
+  const { matchedMetrics, retrievalQueries } = benchmark;
 
   return (
     <div>
@@ -73,29 +74,55 @@ export default function BenchmarkPage() {
         <p className="mt-2 max-w-2xl text-sm text-[var(--muted)]">
           {metrics.labeled_rows} of {metrics.total_benchmark_rows} passages have AI-generated reference labels for sentiment.
         </p>
+        <nav aria-label="Benchmark sections" className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+          <a className="desk-link" href="#market-results">Market results</a>
+          <a className="desk-link" href="#sentiment-results">Sentiment</a>
+          <a className="desk-link" href="#retrieval-results">Retrieval</a>
+        </nav>
       </header>
 
-      <div className="mb-6 grid gap-4 lg:grid-cols-[1.15fr_1fr]">
-        {metrics.US && metrics.India && <SentimentChart usMetrics={metrics.US} indiaMetrics={metrics.India} />}
-        <GapRangeChart />
-      </div>
-
-      <div className="mb-6 rounded-xl border border-[var(--line)] bg-[var(--panel)] p-4 sm:p-5">
-        <h2 className="text-lg font-semibold">Matched Qwen pilot</h2>
-        <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">
-          Qwen classified {matchedMetrics.US.count} US and {matchedMetrics.India.count} India excerpts with matched
-          sentiment-label counts. Macro-F1 was {matchedMetrics.US.macroF1.toFixed(3)} for the US and{" "}
-          {matchedMetrics.India.macroF1.toFixed(3)} for India, a gap of {matchedGap.toFixed(3)}.
-        </p>
-      </div>
+      <section className="mb-6" aria-labelledby="market-results">
+        <h2 id="market-results" className="mb-3 text-xl font-semibold tracking-tight">Market results</h2>
+        <div className="grid gap-4 lg:grid-cols-2">
+          <MarketBarChart id="market-macro-f1" title="Macro-F1 by study" rows={benchmark.macroF1}
+            description={`The original benchmark used ${metrics.US.n} US and ${metrics.India.n} India passages. The matched Qwen pilot used ${matchedMetrics.US.count} US and ${matchedMetrics.India.count} India passages.`} />
+          <GapRangeChart />
+        </div>
+      </section>
 
       <MvpInsightBanner />
 
-      <h2 className="mb-3 text-lg font-semibold">Detailed sentiment metrics</h2>
-      <div className="grid gap-4 md:grid-cols-2">
-        {metrics.US && <MarketCard label="US" metrics={metrics.US} accent="bg-indigo-500" />}
-        {metrics.India && <MarketCard label="India" metrics={metrics.India} accent="bg-amber-500" />}
-      </div>
+      <section className="mb-8" aria-labelledby="sentiment-results">
+        <h2 id="sentiment-results" className="mb-3 text-xl font-semibold tracking-tight">Sentiment</h2>
+        <div className="grid gap-4 lg:grid-cols-2">
+          <SentimentScoreChart scores={benchmark.classScores} />
+          <LabelCoverageChart counts={benchmark.referenceLabels} />
+          <PredictionChart predictions={benchmark.predictions} />
+          <MarketBarChart id="reference-agreement" title="Agreement with reference labels"
+            description="Share of passages where the model prediction matched the AI-generated reference label."
+            rows={benchmark.agreement} format="percent" />
+        </div>
+        <h3 className="mb-3 mt-6 text-lg font-semibold">Detailed sentiment metrics</h3>
+        <div className="grid gap-4 md:grid-cols-2">
+          <MarketCard label="US" metrics={metrics.US} accent="bg-indigo-500" />
+          <MarketCard label="India" metrics={metrics.India} accent="bg-amber-500" />
+        </div>
+      </section>
+
+      <section className="mb-6" aria-labelledby="retrieval-results">
+        <h2 id="retrieval-results" className="text-xl font-semibold tracking-tight">Retrieval benchmark</h2>
+        <p className="mb-4 mt-1 max-w-3xl text-sm leading-relaxed text-[var(--muted)]">
+          The evaluation used generated passage summaries to query for their source passages. The saved run includes{" "}
+          {retrievalQueries.US} US and {retrievalQueries.India} India queries.
+        </p>
+        <div className="grid gap-4 xl:grid-cols-3">
+          <RetrievalRecallChart rows={benchmark.recall} />
+          <MarketBarChart id="reciprocal-rank" title="Mean reciprocal rank" rows={benchmark.reciprocalRank}
+            description="Average inverse rank of the source passage. A score of 1 means every source came first." />
+          <MarketBarChart id="retrieval-latency" title="Retrieval latency" rows={benchmark.latency} format="duration"
+            description="Time to embed the query and retrieve the matching passages in the saved evaluation." />
+        </div>
+      </section>
 
       <div className="mt-6 flex items-start gap-2.5 rounded-xl border border-[var(--line)] bg-[var(--inset)] p-4">
         <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-[var(--muted)]" />

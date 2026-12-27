@@ -73,9 +73,17 @@ def main():
     output = ROOT/"frontend"/"research-data"
     output.mkdir(exist_ok=True)
     metrics=json.loads((ROOT/"benchmark"/"metrics.json").read_text())
+    retrieval_metrics = json.loads((ROOT / "benchmark" / "retrieval_metrics.json").read_text(encoding="utf-8"))
     if metrics["labeled_rows"] != sum(bool(row["gold"]) for row in chunks):
         raise ValueError("Rerun benchmark evaluation before publishing the snapshot.")
-    for name, content in [("corpus",{"documents":docs,"passages":chunks}),("index",build_index(chunks)),("metrics",metrics),("catalog",build_catalog(client))]:
+    exports = [
+        ("corpus", {"documents": docs, "passages": chunks}),
+        ("index", build_index(chunks)),
+        ("metrics", metrics),
+        ("retrieval-metrics", retrieval_metrics),
+        ("catalog", build_catalog(client)),
+    ]
+    for name, content in exports:
         (output/f"{name}.json").write_text(json.dumps(content,separators=(",",":"))+"\n")
 
 

@@ -2,6 +2,12 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { getMatchedMetrics } = require("../lib/benchmark-sensitivity.cjs");
+const publishedRetrieval = require("../research-data/retrieval-metrics.json");
+const savedRetrieval = require("../../benchmark/retrieval_metrics.json");
+
+test("publishes the saved retrieval benchmark without changing its values", () => {
+  assert.deepEqual(publishedRetrieval, savedRetrieval);
+});
 
 test("calculates matched count, agreement, and macro F1 by market", () => {
   const rows = [

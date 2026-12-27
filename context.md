@@ -15,9 +15,9 @@ sentiment, risks, topics, and explicitly disclosed financial figures for inspect
 | Published research | `scripts/export_research.py` writes the corpus, catalog, metrics, and TF-IDF/SVD index under `frontend/research-data/`. It validates the reference-label count before export. |
 | Website | `frontend/app` contains the Next.js routes. `frontend/components/research-desk.tsx` and `frontend/lib/research.ts` implement evidence search, comparisons, and benchmark inspection. Library and Compare read the exported catalog. Document detail and Risks use the live API. Briefs persist in browser storage. |
 
-The Benchmark page charts F1 by class and market on a 0–1 scale and plots
-the documented disclosure resampling ranges around the original and matched
-market-gap estimates.
+The Benchmark page uses Recharts for market scores, disclosure resampling ranges,
+class metrics, coverage, prediction counts, and retrieval metrics. Retrieval
+charts read the saved run published by `scripts/export_research.py`.
 
 Live chat embeds the question with Gemini, retrieves passages from Supabase,
 filters candidates by fiscal quarter when the question specifies one, and sends

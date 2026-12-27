@@ -35,16 +35,40 @@ with sync_playwright() as playwright:
         page.locator(".pair").wait_for()
         assert page.locator(".pair .answer").count() == 2
     page.goto(base + "/benchmark")
-    sentiment_chart = page.get_by_role("figure", name="Sentiment F1 by market")
-    assert sentiment_chart.get_by_role("listitem").count() == 4
-    macro_f1_plot = sentiment_chart.get_by_role("listitem").first.locator("div[aria-hidden='true']")
-    relative_width = macro_f1_plot.locator(":scope > div").first.evaluate(
-        "bar => bar.getBoundingClientRect().width / bar.parentElement.getBoundingClientRect().width"
-    )
-    assert abs(relative_width - benchmark_metrics["US"]["macro_f1"]) < 0.001
+    chart_figures = page.get_by_role("figure")
+    assert chart_figures.count() == 9
+    for chart in chart_figures.all():
+        chart.locator("svg.recharts-surface").first.wait_for()
+    macro_chart = page.get_by_role("figure", name="Macro-F1 by study")
+    macro_chart.locator("summary").click()
+    original_scores = macro_chart.get_by_role("row").filter(has_text="Original")
+    assert original_scores.get_by_role("cell").first.inner_text() == f'{benchmark_metrics["US"]["macro_f1"]:.3f}'
+    assert macro_chart.locator(".recharts-bar-rectangle path").count() == 4
     gap_chart = page.get_by_role("figure", name="Uncertainty in the market gap")
-    assert gap_chart.get_by_role("listitem").count() == 2
     assert gap_chart.get_by_text("Both ranges cross zero.", exact=False).is_visible()
+    zero_position = gap_chart.locator(".recharts-reference-line line").evaluate(
+        "line => line.getBoundingClientRect().left"
+    )
+    whiskers = gap_chart.locator(".recharts-errorBar line:nth-child(2)")
+    assert whiskers.count() == 2
+    for whisker in whiskers.all():
+        assert whisker.evaluate("(line, zero) => { const bounds = line.getBoundingClientRect(); return bounds.left < zero && bounds.right > zero; }", zero_position)
+    sentiment_chart = page.get_by_role("figure", name="Sentiment scores by class")
+    sentiment_chart.get_by_role("button", name="Precision").press("Enter")
+    assert sentiment_chart.get_by_role("button", name="Precision").get_attribute("aria-pressed") == "true"
+    sentiment_chart.locator("summary").click()
+    positive_scores = sentiment_chart.get_by_role("row").filter(has_text="Positive")
+    assert positive_scores.get_by_role("cell").first.inner_text() == f'{benchmark_metrics["US"]["per_class"]["positive"]["precision"]:.3f}'
+    prediction_chart = page.get_by_role("figure", name="Predictions by reference label")
+    prediction_ticks = prediction_chart.locator(".recharts-xAxis .recharts-cartesian-axis-tick-value")
+    us_ticks = prediction_ticks.all_text_contents()
+    prediction_chart.get_by_role("button", name="India").click()
+    assert prediction_ticks.all_text_contents() == us_ticks
+    prediction_chart.locator("summary").click()
+    predicted_counts = prediction_chart.get_by_role("row").filter(has_text="Positive").get_by_role("cell")
+    assert sum(map(int, predicted_counts.all_inner_texts())) == benchmark_metrics["India"]["per_class"]["positive"]["support"]
+    recall_chart = page.get_by_role("figure", name="Retrieval recall at k")
+    assert recall_chart.locator(".recharts-line-curve").count() == 2
     page.get_by_role("link", name="Inspect disagreements").first.click()
     page.locator(".verdict").first.wait_for()
     page.goto(base + "/research/coverage")
@@ -54,7 +78,7 @@ with sync_playwright() as playwright:
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.goto(base + "/benchmark")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    assert gap_chart.bounding_box()["y"] > sentiment_chart.bounding_box()["y"]
+    assert gap_chart.bounding_box()["y"] > macro_chart.bounding_box()["y"]
     page.goto(base + "/chat")
     page.route("**/api/chat/", lambda route: route.abort())
     page.get_by_placeholder("e.g. What risks did Apple management mention?").fill("Margin pressure")

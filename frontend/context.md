@@ -23,16 +23,19 @@ in a dropdown while typing and close on selection.
 The benchmark page also shows the expanded same-model pilot from
 `research-data/expanded-same-model.json`. Its scores are calculated from the
 recorded matched chunk IDs so the displayed figures stay tied to the source data.
-The Benchmark page charts F1 by class and market on a fixed 0–1 scale. Its gap
-chart shows the point estimates and disclosure bootstrap ranges documented in
-`docs/BENCHMARK_COMPOSITION_TEST.md` for the original and matched Qwen samples.
-Refresh each estimate and its range together if the documented study is rerun.
+The Benchmark page uses Recharts for market scores, uncertainty, class metrics,
+reference-label coverage, prediction counts, agreement, and retrieval quality.
+The server passes aggregate rows to the charts. The prediction counts use the
+published corpus, while retrieval reads `research-data/retrieval-metrics.json`
+from the research export. The gap chart shows the point estimates and disclosure
+bootstrap ranges documented in `docs/BENCHMARK_COMPOSITION_TEST.md`. Refresh each
+estimate and its range together if the documented study is rerun.
 
 Primary surfaces and actions use neutral black, charcoal, and silver. Market badges and risk states retain their semantic colors.
 
 The research desk serves a published snapshot from Supabase. Run
 `uv run --with numpy --with-requirements backend/requirements.txt python scripts/export_research.py`
-after updating labels, documents, or extractions and commit both generated JSON files together.
+after updating labels, documents, extractions, or retrieval results and commit the updated JSON files together.
 Search uses a TF-IDF latent semantic index computed at export time. Filters restrict eligible
 passages before ranking. Comparisons quote sentences from the matching passages. Research
 routes need no live model call. Briefs are saved in this browser and export three highlights.
