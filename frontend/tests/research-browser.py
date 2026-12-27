@@ -2,10 +2,14 @@
 
 Usage: uv run --with playwright python frontend/tests/research-browser.py http://localhost:3000
 """
+import json
 import sys
+from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 base = sys.argv[1].rstrip("/")
+metrics_path = Path(__file__).resolve().parents[1] / "research-data" / "metrics.json"
+benchmark_metrics = json.loads(metrics_path.read_text(encoding="utf-8"))
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(channel="chrome")
     page = browser.new_page(viewport={"width": 1280, "height": 860})
@@ -31,6 +35,16 @@ with sync_playwright() as playwright:
         page.locator(".pair").wait_for()
         assert page.locator(".pair .answer").count() == 2
     page.goto(base + "/benchmark")
+    sentiment_chart = page.get_by_role("figure", name="Sentiment F1 by market")
+    assert sentiment_chart.get_by_role("listitem").count() == 4
+    macro_f1_plot = sentiment_chart.get_by_role("listitem").first.locator("div[aria-hidden='true']")
+    relative_width = macro_f1_plot.locator(":scope > div").first.evaluate(
+        "bar => bar.getBoundingClientRect().width / bar.parentElement.getBoundingClientRect().width"
+    )
+    assert abs(relative_width - benchmark_metrics["US"]["macro_f1"]) < 0.001
+    gap_chart = page.get_by_role("figure", name="Uncertainty in the market gap")
+    assert gap_chart.get_by_role("listitem").count() == 2
+    assert gap_chart.get_by_text("Both ranges cross zero.", exact=False).is_visible()
     page.get_by_role("link", name="Inspect disagreements").first.click()
     page.locator(".verdict").first.wait_for()
     page.goto(base + "/research/coverage")
@@ -38,6 +52,9 @@ with sync_playwright() as playwright:
     page.set_viewport_size({"width": 390, "height": 844})
     page.goto(base)
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.goto(base + "/benchmark")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert gap_chart.bounding_box()["y"] > sentiment_chart.bounding_box()["y"]
     page.goto(base + "/chat")
     page.route("**/api/chat/", lambda route: route.abort())
     page.get_by_placeholder("e.g. What risks did Apple management mention?").fill("Margin pressure")

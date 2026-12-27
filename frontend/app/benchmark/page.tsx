@@ -1,183 +1,107 @@
-import { Info, Target, TriangleAlert } from "lucide-react";
+/** Present the saved sentiment benchmarks alongside links to the underlying evidence. */
+import { Info, Target } from "lucide-react";
 import Link from "next/link";
 import { MvpInsightBanner } from "@/components/MvpInsightBanner";
 import type { MarketMetrics } from "@/lib/api";
-import metrics from "@/research-data/metrics.json";
-import expandedSample from "@/research-data/expanded-same-model.json";
 import { getMatchedMetrics } from "@/lib/benchmark-sensitivity.cjs";
+import expandedSample from "@/research-data/expanded-same-model.json";
+import metrics from "@/research-data/metrics.json";
+import { GapRangeChart, SentimentChart } from "./benchmark-charts";
 
-const CLASS_STYLE: Record<string, string> = {
-  positive: "bg-indigo-50 text-indigo-700 ring-indigo-200",
-  negative: "bg-rose-50 text-rose-700 ring-rose-200",
-  neutral: "bg-slate-100 text-slate-600 ring-slate-200",
-};
-
-function MarketCard({
-  label,
-  metrics,
-  accent,
-}: {
+/** Keep exact sentiment scores and reference-label counts available for audit. */
+function MarketCard({ label, metrics, accent }: {
   label: string;
   metrics: MarketMetrics;
   accent: string;
 }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="mb-4 flex items-baseline justify-between">
-        <div className="flex items-center gap-2">
-          <span className={`h-2 w-2 rounded-full ${accent}`} />
-          <h3 className="font-semibold text-slate-900">{label}</h3>
-        </div>
-        <span className="text-xs text-slate-400">
-          n={metrics.n} · accuracy {(metrics.accuracy * 100).toFixed(1)}%
-        </span>
+    <section className="min-w-0 rounded-xl border border-[var(--line)] bg-[var(--panel)] p-4 sm:p-5">
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h3 className="flex items-center gap-2 font-semibold">
+          <span className={`size-2 rounded-full ${accent}`} aria-hidden="true" />{label}
+        </h3>
+        <span className="text-xs text-[var(--muted)]">n={metrics.n} · accuracy {(metrics.accuracy * 100).toFixed(1)}%</span>
       </div>
-
-      <div className="mb-4 space-y-2">
-        {Object.entries(metrics.per_class).map(([cls, c]) => (
-          <div key={cls} className="flex items-center gap-3">
-            <span
-              className={`w-16 shrink-0 rounded-full px-2 py-0.5 text-center text-[11px] font-semibold capitalize ring-1 ring-inset ${
-                CLASS_STYLE[cls] ?? "bg-slate-100 text-slate-600 ring-slate-200"
-              }`}
-            >
-              {cls}
-            </span>
-            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
-              <div
-                className="h-full rounded-full bg-slate-400"
-                style={{ width: `${c.f1 * 100}%` }}
-              />
-            </div>
-            <span className="w-9 shrink-0 text-right text-xs font-medium text-slate-600">
-              {c.f1.toFixed(2)}
-            </span>
-          </div>
-        ))}
-      </div>
-
-      <table className="w-full text-xs">
-        <thead>
-          <tr className="border-b border-slate-100 text-left text-slate-400">
-            <th className="pb-1.5 pr-2 font-medium">Class</th>
-            <th className="pb-1.5 pr-2 font-medium">Precision</th>
-            <th className="pb-1.5 pr-2 font-medium">Recall</th>
-            <th className="pb-1.5 pr-2 font-medium">F1</th>
-            <th className="pb-1.5 font-medium">Support</th>
-          </tr>
-        </thead>
-        <tbody className="text-slate-700">
-          {Object.entries(metrics.per_class).map(([cls, c]) => (
-            <tr key={cls} className="border-b border-slate-50 last:border-0">
-              <td className="py-1.5 pr-2 capitalize">{cls}</td>
-              <td className="py-1.5 pr-2">{c.precision.toFixed(2)}</td>
-              <td className="py-1.5 pr-2">{c.recall.toFixed(2)}</td>
-              <td className="py-1.5 pr-2 font-medium">{c.f1.toFixed(2)}</td>
-              <td className="py-1.5">{c.support}</td>
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-xs tabular-nums">
+          <caption className="sr-only">{label} sentiment metrics by class</caption>
+          <thead className="border-b border-[var(--line)] text-[var(--muted)]">
+            <tr>
+              <th scope="col" className="pb-2 pr-2 font-medium">Class</th>
+              <th scope="col" className="pb-2 pr-2 font-medium">Precision</th>
+              <th scope="col" className="pb-2 pr-2 font-medium">Recall</th>
+              <th scope="col" className="pb-2 pr-2 font-medium">F1</th>
+              <th scope="col" className="pb-2 font-medium">Support</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-
-      <p className="mt-4 border-t border-slate-100 pt-3 text-sm">
-        <Link className="desk-link" href={`/research/disagreements?market=${label}`}>Macro-F1 {metrics.macro_f1.toFixed(3)} · Inspect disagreements →</Link>
+          </thead>
+          <tbody>
+            {Object.entries(metrics.per_class).map(([label, scores]) => (
+              <tr key={label} className="border-b border-[var(--line)] last:border-0">
+                <th scope="row" className="py-2 pr-2 font-medium capitalize">{label}</th>
+                <td className="py-2 pr-2">{scores.precision.toFixed(2)}</td>
+                <td className="py-2 pr-2">{scores.recall.toFixed(2)}</td>
+                <td className="py-2 pr-2">{scores.f1.toFixed(2)}</td>
+                <td className="py-2">{scores.support}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-3 border-t border-[var(--line)] pt-3 text-sm">
+        <Link className="desk-link" href={`/research/disagreements?market=${label}`}>
+          Macro-F1 {metrics.macro_f1.toFixed(3)} · Inspect disagreements →
+        </Link>
       </p>
-    </div>
+    </section>
   );
 }
 
-export default async function BenchmarkPage() {
-
-  const usF1 = metrics.US?.macro_f1 ?? 0;
-  const indiaF1 = metrics.India?.macro_f1 ?? 0;
-  const maxF1 = Math.max(usF1, indiaF1, 0.01);
+/** Render the benchmark from the published metrics and matched passage IDs. */
+export default function BenchmarkPage() {
   const matchedMetrics = getMatchedMetrics(expandedSample.rows, expandedSample.matched_chunk_ids);
+  const matchedGap = matchedMetrics.US.macroF1 - matchedMetrics.India.macroF1;
 
   return (
     <div>
-      <div className="mb-6 flex items-center gap-2">
-        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
-          <Target className="h-4 w-4" strokeWidth={2.25} />
-        </span>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-          Benchmark: US vs India
-        </h1>
+      <header className="mb-6">
+        <div className="flex items-center gap-2.5">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--panel)]">
+            <Target aria-hidden="true" className="size-4" strokeWidth={2.25} />
+          </span>
+          <h1 className="text-2xl font-semibold tracking-tight">Benchmark: US vs India</h1>
+        </div>
+        <p className="mt-2 max-w-2xl text-sm text-[var(--muted)]">
+          {metrics.labeled_rows} of {metrics.total_benchmark_rows} passages have AI-generated reference labels for sentiment.
+        </p>
+      </header>
+
+      <div className="mb-6 grid gap-4 lg:grid-cols-[1.15fr_1fr]">
+        {metrics.US && metrics.India && <SentimentChart usMetrics={metrics.US} indiaMetrics={metrics.India} />}
+        <GapRangeChart />
       </div>
-      <p className="mb-6 max-w-2xl text-sm text-slate-500">
-        {metrics.labeled_rows}/{metrics.total_benchmark_rows} chunks labeled. Sentiment
-        classification (positive/negative/neutral), macro-F1, segmented by market — the
-        cross-market generalization gap is the pilot&apos;s primary research question.
-      </p>
+
+      <div className="mb-6 rounded-xl border border-[var(--line)] bg-[var(--panel)] p-4 sm:p-5">
+        <h2 className="text-lg font-semibold">Matched Qwen pilot</h2>
+        <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">
+          Qwen classified {matchedMetrics.US.count} US and {matchedMetrics.India.count} India excerpts with matched
+          sentiment-label counts. Macro-F1 was {matchedMetrics.US.macroF1.toFixed(3)} for the US and{" "}
+          {matchedMetrics.India.macroF1.toFixed(3)} for India, a gap of {matchedGap.toFixed(3)}.
+        </p>
+      </div>
 
       <MvpInsightBanner />
 
-      <div className="mb-6 rounded-xl border border-indigo-200 bg-indigo-50 p-5">
-        <p className="text-xs font-semibold uppercase tracking-wide text-indigo-700">Expanded same-model pilot</p>
-        <h2 className="mt-1 text-lg font-semibold text-slate-900">Comparable disclosure excerpts</h2>
-        <p className="mt-2 text-sm leading-relaxed text-slate-700">
-          Qwen classified {matchedMetrics.US.count} US and {matchedMetrics.India.count} India excerpts
-          with matched sentiment-label counts. Macro-F1 was {matchedMetrics.US.macroF1.toFixed(3)}
-          {" "}for the US and {matchedMetrics.India.macroF1.toFixed(3)} for India, a gap of
-          {" "}{(matchedMetrics.US.macroF1 - matchedMetrics.India.macroF1).toFixed(3)}.
-        </p>
-        <p className="mt-2 text-xs leading-relaxed text-slate-600">
-          The difference remains preliminary. Resampling disclosures produced gaps in either direction,
-          and the reference labels are AI-generated.
-        </p>
-      </div>
-
-      {metrics.cross_market_gap && (
-        <div className="mb-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
-            Cross-market generalization gap
-          </p>
-          <p className="mt-1 text-4xl font-semibold tracking-tight text-slate-900">
-            {metrics.cross_market_gap.gap.toFixed(3)}
-          </p>
-
-          <div className="mt-5 space-y-3">
-            <div className="flex items-center gap-3">
-              <span className="w-16 shrink-0 text-xs font-semibold text-indigo-700">US</span>
-              <div className="h-3 flex-1 overflow-hidden rounded-full bg-slate-100">
-                <div
-                  className="h-full rounded-full bg-indigo-500"
-                  style={{ width: `${(usF1 / maxF1) * 100}%` }}
-                />
-              </div>
-              <span className="w-12 shrink-0 text-right text-sm font-medium text-slate-700">
-                {usF1.toFixed(3)}
-              </span>
-            </div>
-            <div className="flex items-center gap-3">
-              <span className="w-16 shrink-0 text-xs font-semibold text-amber-700">India</span>
-              <div className="h-3 flex-1 overflow-hidden rounded-full bg-slate-100">
-                <div
-                  className="h-full rounded-full bg-amber-500"
-                  style={{ width: `${(indiaF1 / maxF1) * 100}%` }}
-                />
-              </div>
-              <span className="w-12 shrink-0 text-right text-sm font-medium text-slate-700">
-                {indiaF1.toFixed(3)}
-              </span>
-            </div>
-          </div>
-        </div>
-      )}
-
-      <div className="grid gap-4 sm:grid-cols-2">
+      <h2 className="mb-3 text-lg font-semibold">Detailed sentiment metrics</h2>
+      <div className="grid gap-4 md:grid-cols-2">
         {metrics.US && <MarketCard label="US" metrics={metrics.US} accent="bg-indigo-500" />}
-        {metrics.India && (
-          <MarketCard label="India" metrics={metrics.India} accent="bg-amber-500" />
-        )}
+        {metrics.India && <MarketCard label="India" metrics={metrics.India} accent="bg-amber-500" />}
       </div>
 
-      <div className="mt-6 flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-4">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" strokeWidth={2} />
-        <p className="text-xs leading-relaxed text-slate-500">
-          Gold labels used for this benchmark are AI-generated adjudications (Gemini /
-          openai-gpt-oss-120b via Groq), not independent human labels — see the project report for
-          the full provenance disclosure. Treat these numbers as illustrative for this course
-          pilot, not a rigorous research result.
+      <div className="mt-6 flex items-start gap-2.5 rounded-xl border border-[var(--line)] bg-[var(--inset)] p-4">
+        <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-[var(--muted)]" />
+        <p className="text-xs leading-relaxed text-[var(--muted)]">
+          The benchmark compares predictions with reference labels adjudicated by Gemini and GPT OSS 120B via Groq.
+          Those labels provide a provisional reference for the course pilot.
         </p>
       </div>
     </div>

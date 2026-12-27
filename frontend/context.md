@@ -23,6 +23,10 @@ in a dropdown while typing and close on selection.
 The benchmark page also shows the expanded same-model pilot from
 `research-data/expanded-same-model.json`. Its scores are calculated from the
 recorded matched chunk IDs so the displayed figures stay tied to the source data.
+The Benchmark page charts F1 by class and market on a fixed 0–1 scale. Its gap
+chart shows the point estimates and disclosure bootstrap ranges documented in
+`docs/BENCHMARK_COMPOSITION_TEST.md` for the original and matched Qwen samples.
+Refresh each estimate and its range together if the documented study is rerun.
 
 Primary surfaces and actions use neutral black, charcoal, and silver. Market badges and risk states retain their semantic colors.
 
