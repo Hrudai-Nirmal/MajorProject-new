@@ -4,6 +4,12 @@
 
 Project documentation for methodology, deployment, the report, and MVP/demo handoff.
 
+`PROJECT_STUDY_REPORT.md` and the PDF under `output/pdf/` summarize the
+repository at production `main` commit `71731b3` (23 November 2026). They
+use the 46-disclosure / 172-passage export and distinguish the 128 labeled
+benchmark passages from newer unlabeled additions. Refresh those artifacts
+when the corpus, benchmark, or architecture changes.
+
 ## Key Decisions
 
 - MVP messaging should present the app as a finished educational pilot, not an unfinished product.
