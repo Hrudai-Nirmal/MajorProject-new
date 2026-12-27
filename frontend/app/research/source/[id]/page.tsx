@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { byId, cite, passages, period, sourceNames } from "@/lib/research";
 import { SaveEvidence } from "@/components/evidence-brief";
+import { CompanyStockChart } from "@/components/company-stock-chart";
 export default function Source({ params }: { params: { id: string } }) {
   const doc = byId.get(params.id);
   if (!doc) notFound();
@@ -16,6 +17,9 @@ export default function Source({ params }: { params: { id: string } }) {
       <div className="actions">
         {doc.url && <a href={doc.url}>Original publication ↗</a>}
         <Link href={`/documents/${doc.id}`}>Financial snapshot →</Link>
+      </div>
+      <div className="my-4">
+        <CompanyStockChart company={doc.company} ticker={doc.ticker} market={doc.market} />
       </div>
       {passages
         .filter((r) => r.document_id === doc.id)

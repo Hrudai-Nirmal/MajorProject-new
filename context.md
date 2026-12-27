@@ -19,6 +19,10 @@ The Benchmark page uses Recharts for market scores, disclosure resampling ranges
 class metrics, coverage, prediction counts, and retrieval metrics. Retrieval
 charts read the saved run published by `scripts/export_research.py`.
 
+Company details include a TradingView chart for the latest week of available
+daily prices. The listing map covers Nasdaq, NYSE, and BSE. Price charts update
+through the widget independently of the published disclosure snapshots.
+
 Live chat embeds the question with Gemini, retrieves passages from Supabase,
 filters candidates by fiscal quarter when the question specifies one, and sends
 the evidence to OpenRouter. If the live request fails, the frontend can retrieve

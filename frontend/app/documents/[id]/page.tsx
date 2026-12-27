@@ -11,6 +11,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { getDocument, getExtractions, getFinancials, type Document, type Extraction } from "@/lib/api";
+import { CompanyStockChart } from "@/components/company-stock-chart";
 import { notFound } from "next/navigation";
 
 const SENTIMENT_STYLE: Record<
@@ -159,6 +160,10 @@ export default async function DocumentPage({ params }: { params: { id: string } 
             </a>
           )}
         </div>
+      </div>
+
+      <div className="mb-6">
+        <CompanyStockChart company={doc.company} ticker={doc.ticker} market={doc.market} />
       </div>
 
       {!financials && (

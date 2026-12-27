@@ -20,6 +20,15 @@ halves are separated by a single divider without outer cards. Compare shows
 only a search field above each market's details; matching companies appear
 in a dropdown while typing and close on selection.
 
+Company details in Library and Compare, document details, and research source
+pages share `components/company-stock-chart.tsx`. It embeds the latest week of
+daily prices from TradingView. `lib/stock-listings.cjs` maps the disclosure ticker
+to the verified Nasdaq, NYSE, or BSE listing. Use the BSE daily resolution for
+Indian stocks because the widget offers end-of-day data for that exchange.
+The Tata Motors summary covers both demerged businesses, so the chart offers
+separate TMCV and TMPV listings. These quotes refresh through TradingView and are
+independent of the disclosure period and the committed research export.
+
 The benchmark page also shows the expanded same-model pilot from
 `research-data/expanded-same-model.json`. Its scores are calculated from the
 recorded matched chunk IDs so the displayed figures stay tied to the source data.

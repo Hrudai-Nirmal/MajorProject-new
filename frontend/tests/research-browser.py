@@ -8,11 +8,49 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 base = sys.argv[1].rstrip("/")
-metrics_path = Path(__file__).resolve().parents[1] / "research-data" / "metrics.json"
-benchmark_metrics = json.loads(metrics_path.read_text(encoding="utf-8"))
+research_path = Path(__file__).resolve().parents[1] / "research-data"
+benchmark_metrics = json.loads((research_path / "metrics.json").read_text(encoding="utf-8"))
+catalog = json.loads((research_path / "catalog.json").read_text(encoding="utf-8"))
+stock_widget_script = "https://s3.tradingview.com/external-embedding/embed-widget-symbol-overview.js"
+
+
+def serve_stock_widget(route):
+    """Verify our integration without depending on third-party availability in tests."""
+    route.fulfill(content_type="text/javascript", body="""
+        (() => {
+            const script = document.currentScript;
+            const settings = JSON.parse(script.textContent);
+            const frame = document.createElement('iframe');
+            frame.dataset.series = settings.symbols[0][0];
+            frame.dataset.range = settings.dateRanges[0];
+            script.parentElement.querySelector('.tradingview-widget-container__widget').append(frame);
+        })();
+    """)
+
+
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(channel="chrome")
     page = browser.new_page(viewport={"width": 1280, "height": 860})
+    page.route(stock_widget_script, serve_stock_widget)
+    page.goto(base + "/library")
+    page.get_by_label("Search companies").fill("Tata Motors")
+    page.get_by_role("listitem").get_by_role("button", name="Tata Motors").click()
+    commercial_chart = page.get_by_title("BSE:TMCV one-week stock price chart", exact=True)
+    commercial_chart.wait_for(state="attached")
+    assert commercial_chart.get_attribute("data-series") == "BSE:TMCV|1D"
+    assert commercial_chart.get_attribute("data-range") == "1w|1D"
+    page.get_by_role("button", name="Passenger vehicles and JLR").click()
+    page.get_by_title("BSE:TMPV one-week stock price chart", exact=True).wait_for(state="attached")
+    assert commercial_chart.count() == 0
+    page.get_by_label("Search companies").fill("Walmart")
+    page.get_by_role("listitem").get_by_role("button", name="Walmart").click()
+    page.get_by_title("NASDAQ:WMT one-week stock price chart", exact=True).wait_for(state="attached")
+    page.goto(base + "/compare?us=AAPL&india=INFY")
+    page.get_by_title("NASDAQ:AAPL one-week stock price chart", exact=True).wait_for(state="attached")
+    page.get_by_title("BSE:INFY one-week stock price chart", exact=True).wait_for(state="attached")
+    apple_id = next(document["id"] for document in catalog["documents"] if document["ticker"] == "AAPL")
+    page.goto(base + "/research/source/" + apple_id)
+    page.get_by_title("NASDAQ:AAPL one-week stock price chart", exact=True).wait_for(state="attached")
     page.goto(base)
     page.get_by_label("Research question").fill("margin pressure")
     page.get_by_label("Company", exact=True).select_option("INFY")
@@ -79,6 +117,9 @@ with sync_playwright() as playwright:
     page.goto(base + "/benchmark")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert gap_chart.bounding_box()["y"] > macro_chart.bounding_box()["y"]
+    page.goto(base + "/compare?us=WMT&india=INFY")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.get_by_title("NASDAQ:WMT one-week stock price chart", exact=True).wait_for(state="attached")
     page.goto(base + "/chat")
     page.route("**/api/chat/", lambda route: route.abort())
     page.get_by_placeholder("e.g. What risks did Apple management mention?").fill("Margin pressure")
